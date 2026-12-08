@@ -128,6 +128,13 @@ wk.add({
 		desc = "Diagnostics Copy",
 	},
 	{
+		"<leader>lu",
+		function()
+			snacks.picker.lsp_references()
+		end,
+		desc = "References (usages)",
+	},
+	{
 		"<leader>lr",
 		vim.lsp.buf.rename,
 		desc = "Rename",
