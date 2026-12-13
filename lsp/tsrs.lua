@@ -5,21 +5,26 @@
 --- searched upward from the file so monorepos with a hoisted tsrs work). No global fallback.
 --- Root detection (nearest lockfile, then .git) follows nvim-lspconfig's lsp/tsc.lua.
 
-local bin_cache = {} ---@type table<string, string>
+local cmd_cache = {} ---@type table<string, string[]>
 local notified = {} ---@type table<string, boolean>
 
---- Nearest project-local tsrs binary, walking up from the buffer's file.
+--- Nearest project-local tsrs command, walking up from the buffer's file.
+--- Prefers the Effect-patched tsrs (`effect-tsgo tsrs`) when @effect/tsgo is installed.
 ---@param bufnr integer
----@return string?
+---@return string[]?
 local function find_local_tsrs(bufnr)
 	local file = vim.api.nvim_buf_get_name(bufnr)
 	if file == "" then
 		return nil
 	end
 	for dir in vim.fs.parents(file) do
+		local effect = vim.fs.joinpath(dir, "node_modules/.bin/effect-tsgo")
+		if vim.fn.executable(effect) == 1 then
+			return { effect, "tsrs" }
+		end
 		local bin = vim.fs.joinpath(dir, "node_modules/.bin/tsrs")
 		if vim.fn.executable(bin) == 1 then
-			return bin
+			return { bin }
 		end
 	end
 end
@@ -27,8 +32,8 @@ end
 ---@type vim.lsp.Config
 return {
 	cmd = function(dispatchers, config)
-		local bin = bin_cache[(config or {}).root_dir]
-		return vim.lsp.rpc.start({ bin, "--lsp", "--stdio" }, dispatchers)
+		local cmd = vim.list_extend(vim.deepcopy(cmd_cache[(config or {}).root_dir]), { "--lsp", "--stdio" })
+		return vim.lsp.rpc.start(cmd, dispatchers)
 	end,
 	filetypes = {
 		"javascript",
@@ -42,8 +47,8 @@ return {
 			".git",
 		}) or vim.fn.getcwd()
 
-		local bin = find_local_tsrs(bufnr)
-		if not bin then
+		local cmd = find_local_tsrs(bufnr)
+		if not cmd then
 			-- Not migrated yet: no TS server here. Tell once per project.
 			if not notified[root] then
 				notified[root] = true
@@ -55,7 +60,7 @@ return {
 			return
 		end
 
-		bin_cache[root] = bin
+		cmd_cache[root] = cmd
 		on_dir(root)
 	end,
 	settings = {
