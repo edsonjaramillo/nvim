@@ -23,7 +23,7 @@ require("colorful-menu").setup({})
 
 require("blink.cmp").setup({
 	sources = {
-		default = { "lsp", "path", "snippets", "buffer" },
+		default = { "lsp", "path", "snippets", "mysnippets", "buffer" },
 		per_filetype = {
 			lua = { inherit_defaults = true, "lazydev" },
 		},
@@ -32,6 +32,11 @@ require("blink.cmp").setup({
 				name = "LazyDev",
 				module = "lazydev.integrations.blink",
 				score_offset = 100, -- rank lazydev items above plain LSP items
+			},
+			mysnippets = {
+				name = "Snippets",
+				module = "utils.blink-snippets",
+				score_offset = 50,
 			},
 			snippets = {
 				should_show_items = function(ctx)
