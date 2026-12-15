@@ -32,6 +32,39 @@ vim.api.nvim_create_autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
 	command = "checktime",
 })
 
+-- package.json: replace versions of selected dependencies with "catalog:"
+vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
+	group = group,
+	pattern = "package.json",
+	callback = function(event)
+		local function replace_with_catalog()
+			local s, e = vim.fn.line("v"), vim.fn.line(".")
+			if s > e then
+				s, e = e, s
+			end
+
+			local lines = vim.api.nvim_buf_get_lines(event.buf, s - 1, e, false)
+			local count = 0
+			for i, line in ipairs(lines) do
+				local new, n = line:gsub('^(%s*"[^"]+"%s*:%s*)"[^"]*"', '%1"catalog:"')
+				lines[i] = new
+				count = count + n
+			end
+
+			vim.api.nvim_buf_set_lines(event.buf, s - 1, e, false, lines)
+			vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "n", false)
+			vim.notify(("Replaced %d version(s) with catalog:"):format(count))
+		end
+
+		require("which-key").add({
+			mode = "x",
+			buffer = event.buf,
+			{ "<leader>r", group = "Replace" },
+			{ "<leader>rc", replace_with_catalog, desc = "Replace with catalog:" },
+		})
+	end,
+})
+
 vim.api.nvim_create_user_command("RunFile", function()
 	local path = vim.api.nvim_buf_get_name(0)
 	if path == "" then
