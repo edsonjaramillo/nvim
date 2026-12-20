@@ -35,7 +35,7 @@ o.splitright = true
 o.splitbelow = true
 o.equalalways = false
 
-o.tabstop = 4
+o.tabstop = 2
 o.shiftwidth = 4
 o.smartindent = true
 o.shiftround = true
