@@ -1,5 +1,5 @@
 ---@type snippets.Snippet[]
-return {
+local snippets = {
 	{
 		prefix = "_rfcepropstype",
 		desc = "react component with props (type)",
@@ -31,3 +31,6 @@ return {
 		body = "rel='noopener nofollow noreferrer external'\ntarget='_blank'",
 	},
 }
+
+-- TSX also gets the TypeScript (Effect) snippets.
+return vim.list_extend(snippets, require("snippets.typescript"))

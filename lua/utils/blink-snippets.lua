@@ -3,6 +3,7 @@
 ---@field prefix string
 ---@field desc? string
 ---@field body string|fun(): string
+---@field when? fun(): boolean only offer the snippet when this returns true
 
 ---@type blink.cmp.Source
 local M = {}
@@ -25,15 +26,17 @@ end
 function M:get_completions(_, callback)
 	local items = {}
 	for _, s in ipairs(load(vim.bo.filetype)) do
-		local text = type(s.body) == "function" and s.body() or s.body
-		items[#items + 1] = {
-			label = s.prefix,
-			kind = require("blink.cmp.types").CompletionItemKind.Snippet,
-			insertText = text,
-			insertTextFormat = vim.lsp.protocol.InsertTextFormat.Snippet,
-			detail = s.desc,
-			documentation = { kind = "markdown", value = "```\n" .. text .. "\n```" },
-		}
+		if not s.when or s.when() then
+			local text = type(s.body) == "function" and s.body() or s.body
+			items[#items + 1] = {
+				label = s.prefix,
+				kind = require("blink.cmp.types").CompletionItemKind.Snippet,
+				insertText = text,
+				insertTextFormat = vim.lsp.protocol.InsertTextFormat.Snippet,
+				detail = s.desc,
+				documentation = { kind = "markdown", value = "```\n" .. text .. "\n```" },
+			}
+		end
 	end
 	callback({ items = items, is_incomplete_backward = false, is_incomplete_forward = false })
 	return function() end

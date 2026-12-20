@@ -145,6 +145,53 @@ wk.add({
 			vim.lsp.buf.code_action()
 		end,
 		desc = "Code Actions",
+		mode = { "n", "x" },
+	},
+	{
+		"<leader>lq",
+		function()
+			vim.lsp.buf.code_action({ context = { only = { "quickfix" } } })
+		end,
+		desc = "Quick Fixes",
+		mode = { "n", "x" },
+	},
+	{
+		"<leader>le",
+		function()
+			-- @effect/tsgo refactors: asyncAwaitToGen/Fn, effectGenToFn, togglePipeStyle,
+			-- wrapWithPipe, typeToEffectSchema(Class), layerMagic, ...
+			vim.lsp.buf.code_action({ context = { only = { "refactor.rewrite.effect" } } })
+		end,
+		desc = "Effect Refactors",
+		mode = { "n", "x" },
+	},
+	{
+		"<leader>lo",
+		function()
+			vim.lsp.buf.code_action({
+				context = { only = { "source.organizeImports" } },
+				apply = true,
+			})
+		end,
+		desc = "Organize Imports",
+	},
+	{
+		"<leader>lx",
+		function()
+			vim.lsp.buf.code_action({
+				context = { only = { "source.removeUnusedImports" } },
+				apply = true,
+			})
+		end,
+		desc = "Remove Unused Imports",
+	},
+	{
+		"<leader>lF",
+		function()
+			-- Applies safe oxlint fixes (incl. effecttsgo/* rules) for the buffer.
+			vim.lsp.buf.code_action({ context = { only = { "source.fixAll.oxc" } }, apply = true })
+		end,
+		desc = "Fix All (oxlint)",
 	},
 	{
 		"K",
