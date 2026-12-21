@@ -96,5 +96,27 @@ require("blink.cmp").setup({
 		["<UP>"] = { "fallback" },
 		["<DOWN>"] = { "fallback" },
 	},
-	fuzzy = { implementation = "prefer_rust_with_warning" },
+	fuzzy = {
+		implementation = "prefer_rust_with_warning",
+		max_typos = 0, -- fzf-like strictness, no typo tolerance
+		-- Rank labels that start with the typed keyword first, so "err" prefers
+		-- `error` over boosted snippets like `eerror`; fall back to fuzzy score.
+		-- blink accepts a function here at runtime, but its type annotation doesn't say so.
+		---@diagnostic disable-next-line: assign-type-mismatch
+		sorts = function()
+			local kw = require("blink.cmp.completion.trigger.context").get_keyword():lower()
+			---@type blink.cmp.SortFunction
+			local function prefix(a, b)
+				if kw == "" then
+					return nil
+				end
+				local pa = a.label:lower():sub(1, #kw) == kw
+				local pb = b.label:lower():sub(1, #kw) == kw
+				if pa ~= pb then
+					return pa
+				end
+			end
+			return { "exact", prefix, "score", "sort_text" }
+		end,
+	},
 })
