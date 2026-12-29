@@ -99,24 +99,50 @@ require("blink.cmp").setup({
 	fuzzy = {
 		implementation = "prefer_rust_with_warning",
 		max_typos = 0, -- fzf-like strictness, no typo tolerance
-		-- Rank labels that start with the typed keyword first, so "err" prefers
-		-- `error` over boosted snippets like `eerror`; fall back to fuzzy score.
+		-- LSP ranks above snippets, unless a custom snippet is nearly typed out. Tiers:
+		--   1. exact match (LSP first)
+		--   2. "close" custom snippet: 3+ chars typed and at least half its prefix
+		--   3. LSP prefix match       4. snippet/buffer prefix match
+		--   5. LSP fuzzy match        6. snippet/buffer fuzzy match
+		-- So "e" lists LSP first, "ecla" puts `eclass` on top, and "err" prefers `error`.
 		-- blink accepts a function here at runtime, but its type annotation doesn't say so.
 		---@diagnostic disable-next-line: assign-type-mismatch
 		sorts = function()
 			local kw = require("blink.cmp.completion.trigger.context").get_keyword():lower()
-			---@type blink.cmp.SortFunction
-			local function prefix(a, b)
-				if kw == "" then
-					return nil
+			local below_lsp = { mysnippets = true, snippets = true, buffer = true }
+			local tiers = {} ---@type table<blink.cmp.CompletionItem, integer>
+
+			local function tier(item)
+				if tiers[item] then
+					return tiers[item]
 				end
-				local pa = a.label:lower():sub(1, #kw) == kw
-				local pb = b.label:lower():sub(1, #kw) == kw
-				if pa ~= pb then
-					return pa
+				local label = item.label:lower()
+				local is_prefix = label:sub(1, #kw) == kw
+				local is_close = item.source_id == "mysnippets"
+					and is_prefix
+					and #kw >= 3
+					and #kw * 2 >= #label
+				local t = is_close and 0
+					or (is_prefix and 1 or 3) + (below_lsp[item.source_id] and 1 or 0)
+				tiers[item] = t
+				return t
+			end
+
+			---@type blink.cmp.SortFunction
+			local function by_tier(a, b)
+				-- Both exact: LSP wins, even over a "close" snippet.
+				if a.exact and b.exact then
+					local sa, sb = below_lsp[a.source_id], below_lsp[b.source_id]
+					if sa ~= sb then
+						return not sa
+					end
+				end
+				local ta, tb = tier(a), tier(b)
+				if ta ~= tb then
+					return ta < tb
 				end
 			end
-			return { "exact", prefix, "score", "sort_text" }
+			return { "exact", by_tier, "score", "sort_text" }
 		end,
 	},
 })
